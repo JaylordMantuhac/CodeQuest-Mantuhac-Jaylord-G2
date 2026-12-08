@@ -123,6 +123,11 @@ class AccountLoginLogoutTests(TestCase):
             last_name='One'
         )
 
+    def test_login_form_cannot_be_cached(self):
+        response = self.client.get(self.login_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('no-store', response.headers.get('Cache-Control', ''))
+
     def test_login_with_username_success(self):
         response = self.client.post(self.login_url, {
             'username_or_email': 'student1',
