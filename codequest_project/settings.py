@@ -11,8 +11,33 @@ load_dotenv(BASE_DIR / '.env')
 SECRET_KEY = os.getenv('SECRET_KEY')
 if not SECRET_KEY:
     raise ImproperlyConfigured('SECRET_KEY must be set in the environment.')
-DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 't')
-ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if host.strip()]
+
+def env_flag(name):
+    return os.getenv(name, '').strip().lower() in ('true', '1', 't', 'yes')
+
+
+def env_list(name, default=''):
+    return [value.strip() for value in os.getenv(name, default).split(',') if value.strip()]
+
+
+PRODUCTION = env_flag('DJANGO_PRODUCTION') or env_flag('RENDER')
+DEBUG = not PRODUCTION and env_flag('DEBUG')
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', '' if PRODUCTION else '127.0.0.1,localhost')
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
+
+render_host = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if render_host:
+    ALLOWED_HOSTS.append(render_host)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{render_host}')
+
+if PRODUCTION:
+    if not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS:
+        raise ImproperlyConfigured('Set ALLOWED_HOSTS to the production domain.')
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -35,6 +60,9 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+if PRODUCTION:
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+
 ROOT_URLCONF = 'codequest_project.urls'
 
 TEMPLATES = [
@@ -55,7 +83,10 @@ TEMPLATES = [
 WSGI_APPLICATION = 'codequest_project.wsgi.application'
 
 DATABASE_URL = os.getenv('DATABASE_URL')
-USE_SQLITE_DEV = os.getenv('USE_SQLITE_DEV', 'False').lower() in ('true', '1', 't')
+USE_SQLITE_DEV = env_flag('USE_SQLITE_DEV')
+
+if PRODUCTION and (USE_SQLITE_DEV or not DATABASE_URL):
+    raise ImproperlyConfigured('Production requires a hosted PostgreSQL DATABASE_URL.')
 
 if USE_SQLITE_DEV:
     DATABASES = {
@@ -66,20 +97,23 @@ if USE_SQLITE_DEV:
     }
 elif DATABASE_URL:
     DATABASES = {
-        'default': dj_database_url.config(
-            default=DATABASE_URL,
-            conn_max_age=600,
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=60,
             conn_health_checks=True,
+            ssl_require=PRODUCTION,
         )
     }
+    if PRODUCTION and DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql':
+        raise ImproperlyConfigured('Production supports PostgreSQL only.')
 else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.getenv('DB_NAME', 'postgres'),
-            'USER': os.getenv('DB_USER', 'postgres.dvezfatxzzpvaukucpgw'),
+            'USER': os.getenv('DB_USER', 'postgres'),
             'PASSWORD': os.getenv('DB_PASSWORD', ''),
-            'HOST': os.getenv('DB_HOST', 'aws-0-ap-southeast-1.pooler.supabase.com'),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
             'PORT': os.getenv('DB_PORT', '5432'),
         }
     }
@@ -112,6 +146,12 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+if PRODUCTION:
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    }
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
