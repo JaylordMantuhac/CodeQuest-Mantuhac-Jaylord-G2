@@ -15,6 +15,10 @@
   --cq-badge-student: #3fb950;
 }
 
+:root[data-bs-theme="dark"] {
+  --bs-secondary-color: var(--cq-muted);
+}
+
 body {
   background-color: var(--cq-bg);
   color: var(--cq-text);
@@ -84,7 +88,7 @@ body {
 }
 
 .form-control::placeholder {
-  color: #484f58;
+  color: var(--cq-muted);
 }
 
 .btn-cq-primary {
