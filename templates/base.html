@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -28,13 +28,13 @@
                     {% if user.is_authenticated %}
                         {% if user.role == 'admin' or user.is_superuser %}
                             <li class="nav-item">
-                                <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active text-primary fw-bold{% endif %}" href="{% url 'accounts:admin_dashboard' %}">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active text-primary-emphasis fw-bold{% endif %}" href="{% url 'accounts:admin_dashboard' %}">
                                     <i class="bi bi-speedometer2 me-1"></i> Admin Dashboard
                                 </a>
                             </li>
                         {% else %}
                             <li class="nav-item">
-                                <a class="nav-link {% if request.resolver_match.url_name == 'student_dashboard' %}active text-primary fw-bold{% endif %}" href="{% url 'accounts:student_dashboard' %}">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'student_dashboard' %}active text-primary-emphasis fw-bold{% endif %}" href="{% url 'accounts:student_dashboard' %}">
                                     <i class="bi bi-controller me-1"></i> Quest Dashboard
                                 </a>
                             </li>
@@ -62,7 +62,7 @@
                             {% endif %}
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {% if 'profile' in request.resolver_match.url_name %}active text-primary fw-bold{% endif %}" href="{% url 'accounts:profile' %}">
+                            <a class="nav-link {% if 'profile' in request.resolver_match.url_name %}active text-primary-emphasis fw-bold{% endif %}" href="{% url 'accounts:profile' %}">
                                 <i class="bi bi-person-circle me-1"></i> My Profile
                             </a>
                         </li>
@@ -125,7 +125,7 @@
                     Proponent: <span class="text-light fw-medium">Jaylord Mantuhac</span> (IT317 - G2)
                 </div>
                 <div>
-                    Stack: <span class="text-primary">Django & Supabase PostgreSQL</span>
+                    Stack: <span class="text-primary-emphasis">Django & Supabase PostgreSQL</span>
                 </div>
             </div>
         </div>
