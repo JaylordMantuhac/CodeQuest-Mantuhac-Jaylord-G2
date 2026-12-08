@@ -3,6 +3,7 @@ from django.contrib.auth import authenticate, login as auth_login, logout as aut
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import transaction
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from .models import User, Profile
 from .forms import RegistrationForm, LoginForm, UserUpdateForm, ProfileUpdateForm
@@ -45,6 +46,7 @@ def register_view(request):
     return render(request, 'accounts/register.html', {'form': form})
 
 
+@never_cache
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('accounts:dashboard_redirect')
